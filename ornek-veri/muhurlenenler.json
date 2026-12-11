@@ -1,0 +1,30 @@
+[
+  {
+    "dosya": "olcumler/2026-12-01/09.jsonl",
+    "tur": "saatlik",
+    "parmakIzi": "6b7e6490ae9710f2cfeb82f486c5a31d93ea42f6683b54fff06ce429589b0a77",
+    "islemKimligi": "7bf96104f8044d0be2164fdb16cf4d5bb2db40312e72d2205cb8bc98cc6f6f58",
+    "tarih": "2026-12-01T07:00:47Z"
+  },
+  {
+    "dosya": "olcumler/2026-12-01/10.jsonl",
+    "tur": "saatlik",
+    "parmakIzi": "0da8e9bcb8d55e95830d82a5bc26932e08866cfdaa0432ef9e00753f2f21df4f",
+    "islemKimligi": "dbba9b90390881e1e6f0b7c94ac0b775f68a7df746009fcec3e2a9f8014e57ad",
+    "tarih": "2026-12-01T08:00:47Z"
+  },
+  {
+    "dosya": "olcumler/2026-12-01/11.jsonl",
+    "tur": "saatlik",
+    "parmakIzi": "5addedc92da75af0aea206b2f362d68b62354393da401b91582d24c78b9903f7",
+    "islemKimligi": "f48af5c958d5248220a2ca7b0aa2765aed210a42e48838849228c09bab2284bd",
+    "tarih": "2026-12-01T09:00:47Z"
+  },
+  {
+    "dosya": "olcumler/2026-12-01/12.jsonl",
+    "tur": "saatlik",
+    "parmakIzi": "73d59f147b4b1ad2541eebd4bdb0a3d901539a286d540256c94213999247cb8b",
+    "islemKimligi": "42d15d9039e7b6353a30d2934a3fc183c244a42939ddc2d5db97741d9180e6e2",
+    "tarih": "2026-12-01T10:00:47Z"
+  }
+]

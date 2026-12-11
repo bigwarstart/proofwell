@@ -1,0 +1,16 @@
+{
+  "name": "proofwell-dogrulama",
+  "version": "0.3.1",
+  "private": true,
+  "description": "Proofwell browser verifier: checks sealed sensor records against their Stellar seals, entirely in the browser",
+  "license": "MIT",
+  "scripts": {
+    "derle": "node derle.mjs",
+    "ornek": "node ornek-uret.mjs",
+    "test": "node test.cjs"
+  },
+  "devDependencies": {
+    "@stellar/stellar-sdk": "^17.4.0",
+    "tweetnacl": "1.0.3"
+  }
+}
