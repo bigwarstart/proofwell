@@ -247,8 +247,27 @@ const muhurlenecekler = [
     .map((d) => ({ dosya: d, tur: "saatlik" })),
 ].filter((m) => !muhurluler.has(goreceYol(m.dosya)));
 
+// Önceki çalışmada kapanış satırı eklenmiş ama mühürlenememiş dosya varsa önce o mühürlenir.
+// Kapanış satırı o anki son mührü gösterir; araya başka bir mühür girerse zincir kopuk görünür.
+function kapanisVar(dosya) {
+  try {
+    const icerik = fs.readFileSync(dosya, "utf8");
+    return dosya.endsWith(".json") ? !!JSON.parse(icerik).muhur_bilgisi : icerik.includes('"kayit":"muhur_bilgisi"');
+  } catch {
+    return false;
+  }
+}
+const bekleyenler = muhurlenecekler.filter((m) => kapanisVar(m.dosya));
+const yeniler = muhurlenecekler.filter((m) => !kapanisVar(m.dosya));
+const sira = [...bekleyenler, ...yeniler];
+if (bekleyenler.length > 1) {
+  // break nedeniyle normalde en fazla bir tane olur. Birden fazlaysa hangisinin önce
+  // gelmesi gerektiği bilinemez; zincir denetimi bunu gösterecektir.
+  gunluk(`UYARI: Kapanışı eklenmiş ama mühürlenmemiş ${bekleyenler.length} dosya var.`);
+}
+
 let muhurSayisi = 0;
-for (const m of muhurlenecekler) {
+for (const m of sira) {
   try {
     kapanisEkle(m.dosya);
     const { islemKimligi } = await muhurle(m.dosya, m.tur);

@@ -28,12 +28,17 @@ Her mühür bir öncekine bağlıdır. Değiştirilen, araya eklenen ya da çık
 | Kontrol | Nasıl |
 |---|---|
 | Parmak izi | Her dosyanın SHA-256 özeti yerelde hesaplanır |
-| Mühür | Makbuzdaki imzalı işlem açılır; işlem kimliği yeniden hesaplanır, Ed25519 imzası doğrulanır, memo ile dosyanın parmak izi karşılaştırılır |
+| Mühür | Makbuzdaki imzalı işlem açılır; işlem kimliği yeniden hesaplanır, Ed25519 imzası doğrulanır, imzalayanın kurumun hesabı olduğu kontrol edilir, memo ile dosyanın parmak izi karşılaştırılır |
+| Defter | `muhurlenenler.json` bir dosya yolu için farklı bir parmak izi gösteriyorsa, makbuz eşleşse bile dosya değiştirilmiş sayılır |
 | Zincir | Her kapanış satırı bir önceki mührün parmak izini göstermelidir |
 | Boşluk | İlk ve son saat arasındaki her saatin mühürlü dosyası olmalıdır |
-| Ağ | Stellar ağına (Horizon) ulaşabiliyorsa her mührü canlı kayıtla karşılaştırır; ulaşamıyorsa stellar.expert bağlantısı verir |
+| Ağ | Stellar ağına (Horizon) ulaşabiliyorsa her mührü (memo ve imzalayan hesap) canlı kayıtla karşılaştırır, saati kapandıktan 2 saatten uzun süre sonra mühürlenen dosyaları ve seçilen kayıtlardan daha yeni mühürleri bildirir; ulaşamıyorsa stellar.expert bağlantısı verir |
 
 Gizli dosyalar (`anahtar.json`, `termolog.json`) seçilse bile okunmaz.
+
+**Kurumun hesabını girin.** Herkes kendi anahtarıyla geçerli görünen bir makbuz imzalayabilir. Bu yüzden sayfa yalnızca kurumun Stellar hesabının (`G…`) imzaladığı makbuzlara tam güvenir. Adresi doğrulanan kayıtlardan değil, kurumun onay yazısından alın ve sayfadaki alana girin (ya da sayfayı `index.html#hesap=G…` olarak açın). Adres girilmezse sayfa makbuzları hangi hesapların imzaladığını gösterir ve tam "doğrulandı" sonucu vermez. Kayıt sunucusunda `npm run kontrol` bu adresi yazdırır.
+
+**Sınır:** Çevrimdışıyken sayfa *en son* saatlerin silinip silinmediğini anlayamaz, çünkü her mühür yalnızca bir öncekini gösterir. Çevrimiçi kontrol, hesabın Stellar'daki en yeni mühürleriyle karşılaştırarak bu açığı kapatır.
 
 **Hemen deneyin:** `docs/index.html` dosyasını açın, **Örnek veriyle dene**'ye, ardından **Değiştirilmiş hali göster**'e basın. Tek bir ölçümün değiştirilmesinin nasıl yakalandığını görürsünüz. [`ornek-veri`](ornek-veri) klasörünü (sentetik veri) de seçebilirsiniz.
 

@@ -10,7 +10,7 @@
 
 import fs from "node:fs";
 import path from "node:path";
-import { parmakIzi, defterOku, goreceYol, islemiGetir, makbuzOku } from "./ortak.js";
+import { parmakIzi, defterOku, goreceYol, islemiGetir, makbuzOku, ANAHTAR_DOSYASI } from "./ortak.js";
 
 const dosya = process.argv[2];
 let islemKimligi = process.argv[3];
@@ -52,6 +52,12 @@ if (islem) {
   if (islem.memo_type !== "hash" || !islem.successful) {
     console.error("Bu işlem başarılı bir parmak izi (hash memo) içermiyor.");
     process.exit(1);
+  }
+  let kurumHesabi = null;
+  try { kurumHesabi = JSON.parse(fs.readFileSync(ANAHTAR_DOSYASI, "utf8")).acik; } catch {}
+  if (kurumHesabi && islem.source_account !== kurumHesabi) {
+    console.error(`[UYARI] Bu işlem kurumun hesabından (${kurumHesabi}) değil, ${islem.source_account} hesabından atılmış.`);
+    process.exit(2);
   }
   zincirdekiIz = Buffer.from(islem.memo, "base64");
   muhurTarihi = islem.created_at;

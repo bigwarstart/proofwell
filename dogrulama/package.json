@@ -1,6 +1,6 @@
 {
   "name": "proofwell-dogrulama",
-  "version": "0.3.1",
+  "version": "0.3.2",
   "private": true,
   "description": "Proofwell browser verifier: checks sealed sensor records against their Stellar seals, entirely in the browser",
   "license": "MIT",

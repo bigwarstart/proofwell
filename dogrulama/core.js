@@ -107,8 +107,15 @@ const PW = (() => {
     return "veri";
   }
 
+  const STELLAR_ADRES = /^G[A-Z2-7]{55}$/;
+  const yolEslesir = (kayitYolu, dosyaYolu) => dosyaYolu === kayitYolu || dosyaYolu.endsWith("/" + kayitYolu);
+
   // Ana doğrulama. dosyalar: [{ yol, bayt: Uint8Array }]
-  async function dogrula(dosyalar, cevrimici) {
+  // secenek.hesap: kurumun Stellar hesabı (G...). Verilirse yalnızca bu hesabın imzaladığı makbuzlar
+  // kanıt sayılır. Verilmezse makbuzları imzalayan hesaplar raporlanır ve sonuç "tam doğrulama" sayılmamalıdır:
+  // herkes kendi anahtarıyla geçerli imzalı bir makbuz üretebilir.
+  async function dogrula(dosyalar, cevrimici, secenek = {}) {
+    const hesap = secenek.hesap && STELLAR_ADRES.test(secenek.hesap) ? secenek.hesap : null;
     const defter = [], makbuzlar = [], veriler = [], gizliler = [];
     for (const d of dosyalar) {
       const s = sinif(d.yol);
@@ -117,17 +124,17 @@ const PW = (() => {
       else if (s === "makbuz") { try { makbuzlar.push(JSON.parse(new TextDecoder().decode(d.bayt))); } catch {} }
       else if (s === "veri") veriler.push(d);
     }
-    const makbuzIz = new Map(), zarfHata = new Map();
+    const makbuzIz = new Map(), zarfHata = new Map(), yabanci = [], hesaplar = new Set();
     for (const m of makbuzlar) {
       try {
         const z = await zarfCoz(m.zarf_xdr);
         const tamam = z.islemKimligi === m.islem_kimligi && z.imzaGecerli && z.memo;
-        if (tamam) makbuzIz.set(z.memo, { ...m, ...z });
-        else zarfHata.set(m.islem_kimligi, z);
+        if (!tamam) zarfHata.set(m.islem_kimligi, z);
+        else if (hesap && z.hesap !== hesap) yabanci.push({ islemKimligi: z.islemKimligi, hesap: z.hesap });
+        else { makbuzIz.set(z.memo, { ...m, ...z }); hesaplar.add(z.hesap); }
       } catch { zarfHata.set(m.islem_kimligi, null); }
     }
     const defterIz = new Map(defter.map((e) => [e.parmakIzi, e]));
-    const defterYol = new Map(defter.map((e) => [e.dosya, e]));
 
     const sonuclar = [];
     for (const d of veriler) {
@@ -137,9 +144,10 @@ const PW = (() => {
       const mk = makbuzIz.get(iz);
       const de = defterIz.get(iz);
       const r = { yol: d.yol, iz, mb, makbuz: mk || null, defter: de || null, ag: null };
-      const eslesen = [...defterYol.entries()].find(([y]) => d.yol === y || d.yol.endsWith("/" + y));
-      if (mk) r.durum = "dogrulandi";
-      else if (eslesen && eslesen[1].parmakIzi !== iz) { r.durum = "degismis"; r.beklenen = eslesen[1]; }
+      // Defter bu yol için başka bir parmak izi tutuyorsa dosya değişmiştir; makbuz eşleşse bile.
+      const yolKayitlari = defter.filter((e) => e.dosya && yolEslesir(e.dosya, d.yol));
+      if (yolKayitlari.length && !yolKayitlari.some((e) => e.parmakIzi === iz)) { r.durum = "degismis"; r.beklenen = yolKayitlari[yolKayitlari.length - 1]; }
+      else if (mk) r.durum = "dogrulandi";
       else if (de) r.durum = "makbuzsuz";
       else if (mb) r.durum = "bulunamadi";
       else if (/(^|\/)(olcumler|alarmlar)\//.test(d.yol)) r.durum = "muhursuz";
@@ -147,22 +155,48 @@ const PW = (() => {
       sonuclar.push(r);
     }
 
-    // Ağ kontrolü (izin verilen yerlerde): işlem gerçekten ağda mı, memo aynı mı?
-    let agErisimi = null;
+    // Ağ kontrolü (izin verilen yerlerde): işlem gerçekten ağda mı, memo ve hesap aynı mı, zamanında mı?
+    const HORIZON = "https://horizon-testnet.stellar.org";
+    let agErisimi = null, agdaYeni = null;
     if (cevrimici) {
       for (const r of sonuclar) {
         const kimlik = r.makbuz?.islem_kimligi || r.defter?.islemKimligi;
         if (!kimlik || agErisimi === false) continue;
         try {
-          const c = await fetch(`https://horizon-testnet.stellar.org/transactions/${kimlik}`, { signal: AbortSignal.timeout(7000) });
+          const c = await fetch(`${HORIZON}/transactions/${kimlik}`, { signal: AbortSignal.timeout(7000) });
           agErisimi = true;
           if (c.status === 404) { r.ag = { durum: "yok" }; continue; }
           const j = await c.json();
           const memo = j.memo_type === "hash" ? hex(b64(j.memo)) : null;
-          r.ag = { durum: memo === r.iz && j.successful ? "eslesti" : "farkli", defter_no: j.ledger, zaman: j.created_at, hesap: j.source_account };
+          const hesapUyar = !hesap || j.source_account === hesap;
+          r.ag = { durum: memo === r.iz && j.successful && hesapUyar ? "eslesti" : "farkli", defter_no: j.ledger, zaman: j.created_at, hesap: j.source_account };
           if (r.ag.durum === "eslesti" && r.durum === "makbuzsuz") r.durum = "dogrulandi";
           if (r.ag.durum === "farkli") r.durum = "degismis";
+          // Geç mühür: saat kapandıktan 2 saatten uzun süre sonra mühürlenen saatlik dosya.
+          // Kesintiden sonra toplu mühürleme de buna yol açar; bu yüzden uyarıdır, hata değil.
+          const m = r.yol.match(/(\d{4}-\d{2}-\d{2})\/(\d{2})\.jsonl$/);
+          if (m && r.ag.durum === "eslesti") {
+            const bitis = Date.parse(`${m[1]}T${m[2]}:00:00+03:00`) + 3600e3;
+            const fark = Date.parse(j.created_at) - bitis;
+            if (fark > 2 * 3600e3) r.gecMuhur = Math.round(fark / 3600e3);
+          }
         } catch { agErisimi = false; }
+      }
+      // Son saatler silinmiş mi? Çevrimdışı zincir bunu gösteremez (zincir geriye doğru bağlıdır).
+      // Hesabın ağdaki en yeni mühürlerinden, seçilen en yeni kayıttan sonra gelip seçilmemiş olanları sayarız.
+      const hedefHesap = hesap || (hesaplar.size === 1 ? [...hesaplar][0] : null);
+      const zamanlar = sonuclar.filter((r) => r.ag?.durum === "eslesti").map((r) => Date.parse(r.ag.zaman));
+      if (agErisimi && hedefHesap && zamanlar.length) {
+        try {
+          const c = await fetch(`${HORIZON}/accounts/${hedefHesap}/transactions?order=desc&limit=200`, { signal: AbortSignal.timeout(7000) });
+          if (c.ok) {
+            const kayitlar = (await c.json())._embedded?.records || [];
+            const secilen = new Set(sonuclar.map((r) => r.iz));
+            const enYeni = Math.max(...zamanlar);
+            const yeniler = kayitlar.filter((x) => x.successful && x.memo_type === "hash" && Date.parse(x.created_at) > enYeni && !secilen.has(hex(b64(x.memo))));
+            agdaYeni = { sayi: yeniler.length, son: yeniler[0]?.created_at || null };
+          }
+        } catch {}
       }
     }
 
@@ -188,9 +222,10 @@ const PW = (() => {
       for (let t = tekil[i - 1] + 3600e3; t < tekil[i]; t += 3600e3) bosluklar.push(new Date(t).toISOString().slice(0, 13).replace("T", " ") + ":00");
     }
     sonuclar.sort((a, b) => a.yol.localeCompare(b.yol));
-    return { sonuclar, gizliler, bosluklar, saatSayisi: tekil.length, ilk: tekil[0], son: tekil[tekil.length - 1], agErisimi, makbuzSayisi: makbuzlar.length, bozukMakbuz: zarfHata.size };
+    return { sonuclar, gizliler, bosluklar, saatSayisi: tekil.length, ilk: tekil[0], son: tekil[tekil.length - 1], agErisimi, makbuzSayisi: makbuzlar.length, bozukMakbuz: zarfHata.size,
+      hesap, hesaplar: [...hesaplar], yabanciMakbuz: yabanci, agdaYeni };
   }
 
-  return { dogrula, zarfCoz, muhurBilgisi, sinif, gAdres, hex };
+  return { dogrula, zarfCoz, muhurBilgisi, sinif, gAdres, hex, STELLAR_ADRES };
 })();
 if (typeof module !== "undefined") module.exports = PW;

@@ -84,6 +84,7 @@ Kayıt sunucusuna dokunmadan doğrulama yapılabilmesi için `araclar/windows/` 
    New-SmbShare -Name "ProofwellDenetim" -Path "C:\Proofwell-Denetim" -ReadAccess "proofwell-okur"
    ```
    `docs/index.html` dosyasını `proofwell-dogrula.html` adıyla `C:\Proofwell-Denetim` içine kopyalayın.
+   `npm.cmd run kontrol` çıktısındaki **Kurum hesabı** adresini (G…) onay yazısına ekleyin ve kalite birimine ayrıca (e-posta ya da kâğıt) iletin. Denetçi bu adresi doğrulama sayfasındaki alana bir kez girer; sayfa onu hatırlar. Adresi paylaşılan klasörden almak yeterli değildir, çünkü klasörü hazırlayan kişi adresi de değiştirebilir.
 3. **`proofwell-denetim-kurulum.bat`** (denetçinin bilgisayarında): Başındaki `SUNUCU` ve `SUNUCU_IP` satırlarını düzenleyin ve çalıştırın. Paylaşımı P: olarak bağlar, masaüstüne doğrulama kısayolu koyar. Şifre dosyada tutulmaz.
 
 Paylaşılan kopya değiştirilse bile doğrulama sayfası bunu yakalar; paylaşımın kendisine güvenmek gerekmez.

@@ -11,9 +11,16 @@
 
 import fs from "node:fs";
 import path from "node:path";
-import { parmakIzi, defterOku, islemiGetir, makbuzOku, makbuzKaydet } from "./ortak.js";
+import { parmakIzi, defterOku, islemiGetir, makbuzOku, makbuzKaydet, ANAHTAR_DOSYASI } from "./ortak.js";
 
 const cevrimici = process.argv.includes("--cevrimici");
+// Kurumun hesabı (yalnızca açık anahtar okunur). Mühürler bu hesaptan atılmış olmalı.
+let kurumHesabi = null;
+try {
+  kurumHesabi = JSON.parse(fs.readFileSync(ANAHTAR_DOSYASI, "utf8")).acik || null;
+} catch {
+  // anahtar.json yoksa hesap karşılaştırması yapılmaz
+}
 const defter = defterOku();
 if (!defter.length) {
   console.log("Defter boş: henüz mühür yok.");
@@ -94,7 +101,8 @@ for (let i = 0; i < defter.length; i++) {
       sayac.agYok++;
       sorunlar.push(`AĞDA YOK: ${k.islemKimligi} (testnet sıfırlanmış olabilir; yerel makbuz ${makbuzOku(k.islemKimligi) ? "var" : "YOK"})`);
     } else if (islem.successful && islem.memo_type === "hash" &&
-               Buffer.from(islem.memo, "base64").toString("hex") === k.parmakIzi) {
+               Buffer.from(islem.memo, "base64").toString("hex") === k.parmakIzi &&
+               (!kurumHesabi || islem.source_account === kurumHesabi)) {
       sayac.agTamam++;
       if (!makbuzOku(k.islemKimligi)) {
         await makbuzKaydet(k.islemKimligi);
@@ -102,7 +110,7 @@ for (let i = 0; i < defter.length; i++) {
       }
     } else {
       sayac.agFarkli++;
-      sorunlar.push(`AĞ KAYDI FARKLI: ${k.islemKimligi} defterdeki parmak iziyle eşleşmiyor`);
+      sorunlar.push(`AĞ KAYDI FARKLI: ${k.islemKimligi} defterdeki parmak izi ya da kurumun hesabıyla eşleşmiyor`);
     }
   }
 }
@@ -120,6 +128,7 @@ if (saatler.length) {
 // Rapor
 console.log("MÜHÜR DEFTERİ DENETİMİ");
 console.log("======================");
+if (kurumHesabi) console.log(`Kurum hesabı:                ${kurumHesabi}  (denetçi doğrulama sayfasına bunu girer)`);
 console.log(`Toplam mühür:                ${defter.length}`);
 console.log(`Dosya sağlam:                ${sayac.tamam}`);
 console.log(`Dosya değiştirilmiş:         ${sayac.degismis}`);

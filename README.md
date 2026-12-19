@@ -28,12 +28,17 @@ The verifier ([`docs/index.html`](docs/index.html)) is a single HTML file that r
 | Check | How |
 |---|---|
 | Fingerprint | SHA-256 of each file, computed locally |
-| Seal | Decodes the signed transaction in the receipt, recomputes its ID with the network passphrase, verifies the Ed25519 signature and compares the memo with the file's fingerprint |
+| Seal | Decodes the signed transaction in the receipt, recomputes its ID with the network passphrase, verifies the Ed25519 signature, checks that the signer is the institution's account and compares the memo with the file's fingerprint |
+| Ledger | A file whose path is listed in `muhurlenenler.json` with a different fingerprint is reported as altered, even if a receipt matches |
 | Chain | Each closing line must reference the fingerprint of the previous seal |
 | Gaps | Every hour between the first and the last must have a sealed file |
-| Network | When it can reach Horizon, compares each seal with the live Stellar record; otherwise links to it on stellar.expert |
+| Network | When it can reach Horizon, compares each seal (memo and signing account) with the live Stellar record, flags hourly files sealed more than 2 hours late, and reports seals by the institution's account that are newer than the selected records; otherwise links to each seal on stellar.expert |
 
 Secret files (`anahtar.json`, `termolog.json`) are never read, even if selected.
+
+**Enter the institution's account.** Anyone can sign a valid-looking receipt with their own key, so the verifier only fully trusts receipts signed by the institution's Stellar account (`G…`). Take the address from the institution's approval letter, not from the records being checked, and enter it on the page (or open the page as `index.html#hesap=G…`). Without it the page reports which accounts signed the receipts and does not show a full "verified" verdict. `npm run kontrol` prints the address on the recording server.
+
+**Limitation:** offline, the verifier cannot tell whether the *latest* hours were deleted, because each seal only points backwards. The online check closes this gap by comparing with the account's newest seals on Stellar.
 
 **Try it now:** open `docs/index.html`, click **Örnek veriyle dene / Try with sample data**, then **Show altered version** to see a single changed reading caught. You can also select the [`ornek-veri`](ornek-veri) folder (synthetic data).
 

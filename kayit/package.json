@@ -1,6 +1,6 @@
 {
   "name": "proofwell-kayit",
-  "version": "0.3.1",
+  "version": "0.3.2",
   "description": "Proofwell recorder: collects sensor readings, seals each hour on Stellar and keeps a verifiable chain",
   "type": "module",
   "scripts": {

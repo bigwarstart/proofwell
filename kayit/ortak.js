@@ -119,11 +119,13 @@ export async function muhurle(dosyaYolu, tur = "elle") {
 
     // bumpSequence(0): hiçbir şeyi değiştirmeyen bir adım; işlem geçerli olsun diye var
     // Memo.hash: parmak izini işlemin not alanına yazar (tam 32 bayt)
+    const GECERLILIK_SN = 60; // İşlem bu süreden sonra ağa giremez
     const islem = new TransactionBuilder(_hesap, { fee: BASE_FEE, networkPassphrase: AG })
       .addOperation(Operation.bumpSequence({ bumpTo: "0" }))
       .addMemo(Memo.hash(iz))
-      .setTimeout(60)
+      .setTimeout(GECERLILIK_SN)
       .build();
+    const sonGecerlilik = Number(islem.timeBounds.maxTime) * 1000;
     islem.sign(_anahtar);
     const beklenenKimlik = Buffer.from(islem.hash()).toString("hex"); // Gönderimden ÖNCE bilinir
 
@@ -133,9 +135,14 @@ export async function muhurle(dosyaYolu, tur = "elle") {
     } catch (hata) {
       // GÜVENLİ TEKRAR DENEME: Zaman aşımında işlem aslında ağa ulaşmış olabilir.
       // Yeni bir işlem göndermeden önce, bu işlemin kayıtlara girip girmediğine bakıyoruz.
-      // Böylece aynı dosya iki kez mühürlenmez.
-      await new Promise((r) => setTimeout(r, 6000));
-      const kayit = await islemiGetir(beklenenKimlik).catch(() => null);
+      // Böylece aynı dosya iki kez mühürlenmez. İşlem geçerlilik süresi dolana kadar ağa girebileceği
+      // için, o süre (+ bir defter kapanışı) geçene kadar aralıklarla bakıyoruz; ancak ondan sonra
+      // "ağa girmedi" diyebiliriz.
+      let kayit = null;
+      do {
+        await new Promise((r) => setTimeout(r, 5000));
+        kayit = await islemiGetir(beklenenKimlik).catch(() => null);
+      } while (!kayit && Date.now() < sonGecerlilik + 10000);
       if (kayit && kayit.successful) {
         islemKimligi = beklenenKimlik;
       } else {
