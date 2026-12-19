@@ -1,5 +1,5 @@
 // Doğrulama çekirdeğinin testleri. Çalıştırma: npm test
-// Ağ kullanılmaz (cevrimici = false); örnek veri ornek.json'dan gelir.
+// Gerçek ağ kullanılmaz; çevrimiçi testlerde Horizon taklit edilir. Örnek veri ornek.json'dan gelir.
 const assert = require("node:assert/strict");
 const crypto = require("node:crypto");
 const nacl = require("tweetnacl");
@@ -131,6 +131,77 @@ test("zarf çözümü hesap ve işlem kimliğini doğru verir", async () => {
   assert.equal(z.islemKimligi, m.islem_kimligi);
   assert.equal(z.memo, m.memo_hex);
   assert.equal(z.imzaGecerli, true);
+});
+
+// --- Çevrimiçi kontroller (Horizon taklidi) ---
+const agKaydi = (m, ek = {}) => ({ id: m.icerik.islem_kimligi, paging_token: m.icerik.islem_kimligi, successful: true, memo_type: "hash",
+  memo: m.icerik.memo_base64, ledger: m.icerik.defter_no, created_at: m.icerik.kapanis_zamani, source_account: HESAP, ...ek });
+const saatinMakbuzu = (hh) => o.makbuzlar.find((m) => m.icerik.islem_kimligi === o.defter.find((e) => e.dosya.endsWith(`${hh}.jsonl`)).islemKimligi);
+async function agla(kayitlar, f, hataKodu) {
+  const asil = globalThis.fetch; let istek = 0;
+  const sirali = [...kayitlar].sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
+  const cevap = (v, status = 200) => new Response(JSON.stringify(v), { status });
+  globalThis.fetch = async (adres) => {
+    istek++;
+    if (hataKodu) return cevap({ status: hataKodu }, hataKodu);
+    const u = new URL(adres);
+    if (u.pathname.startsWith("/accounts/")) {
+      const c = u.searchParams.get("cursor"), bas = c ? sirali.findIndex((x) => x.paging_token === c) + 1 : 0;
+      return cevap({ _embedded: { records: sirali.slice(bas, bas + 200) } });
+    }
+    const k = sirali.find((x) => x.id === u.pathname.split("/").pop());
+    return k ? cevap(k) : cevap({ status: 404 }, 404);
+  };
+  try { return { R: await f(), istek }; } finally { globalThis.fetch = asil; }
+}
+const cevrimici = (g = temel()) => () => PW.dogrula(g, true, { hesap: HESAP });
+const tumAg = () => o.makbuzlar.map((m) => agKaydi(m));
+
+test("çevrimiçi: tüm mühürler tek istekle ağ kaydıyla eşleşir", async () => {
+  const { R, istek } = await agla(tumAg(), cevrimici());
+  assert.ok(R.sonuclar.every((r) => r.durum === "dogrulandi" && r.ag.durum === "eslesti" && !r.gecMuhur));
+  assert.equal(R.agdaYeni.sayi, 0);
+  assert.equal(istek, 1);
+});
+
+for (const kod of [429, 503]) test(`çevrimiçi: Horizon ${kod} verirse dosyalar 'degismis' görünmez`, async () => {
+  const { R } = await agla([], cevrimici(), kod);
+  assert.equal(R.agErisimi, false);
+  assert.ok(R.sonuclar.every((r) => r.durum === "dogrulandi"));
+});
+
+test("çevrimiçi: 200'den fazla yeni mühür varken eski kayıtlar sayfalanarak bulunur", async () => {
+  const yeni = Array.from({ length: 250 }, (_, i) => agKaydi(o.makbuzlar[0], { id: "y" + i, paging_token: "y" + i, memo: sha("y" + i).toString("base64"), created_at: new Date(Date.parse("2026-12-02T00:00:00Z") + i * 3600e3).toISOString() }));
+  const { R, istek } = await agla([...tumAg(), ...yeni], cevrimici());
+  assert.ok(R.sonuclar.every((r) => r.ag.durum === "eslesti"));
+  assert.equal(R.agdaYeni.sayi, 250);
+  assert.equal(istek, 2);
+});
+
+test("çevrimiçi: son saat silinirse ağdaki daha yeni mühür bildirilir", async () => {
+  const { R } = await agla(tumAg(), cevrimici(temel().filter((d) => !d.yol.endsWith("12.jsonl"))));
+  assert.equal(R.agdaYeni.sayi, 1);
+});
+
+test("çevrimiçi: başka hesabın gönderdiği işlem 'daha yeni mühür' sayılmaz", async () => {
+  const yabanci = agKaydi(o.makbuzlar[0], { id: "x", paging_token: "x", memo: sha("x").toString("base64"), created_at: "2026-12-05T00:00:00Z", source_account: "GBASKA" });
+  const { R } = await agla([...tumAg(), yabanci], cevrimici());
+  assert.equal(R.agdaYeni.sayi, 0);
+});
+
+test("çevrimiçi: geç atılan mühür işaretlenir, ağda olmayan mühür 'yok' olur", async () => {
+  const gec = saatinMakbuzu("09"), yok = saatinMakbuzu("10");
+  const ag = o.makbuzlar.filter((m) => m !== yok).map((m) => agKaydi(m, m === gec ? { created_at: "2026-12-01T12:00:00Z" } : {}));
+  const { R } = await agla(ag, cevrimici());
+  const bul = (hh) => R.sonuclar.find((r) => r.yol.endsWith(`${hh}.jsonl`));
+  assert.equal(bul("09").gecMuhur, 5);
+  assert.equal(bul("10").ag.durum, "yok");
+});
+
+test("çevrimiçi: ağdaki parmak izi farklıysa dosya 'degismis' olur", async () => {
+  const m = saatinMakbuzu("12");
+  const { R } = await agla(o.makbuzlar.map((x) => agKaydi(x, x === m ? { memo: sha("baska").toString("base64") } : {})), cevrimici());
+  assert.equal(durumlar(R)["12.jsonl"], "degismis");
 });
 
 (async () => {

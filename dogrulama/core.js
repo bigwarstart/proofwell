@@ -158,15 +158,39 @@ const PW = (() => {
     // Ağ kontrolü (izin verilen yerlerde): işlem gerçekten ağda mı, memo ve hesap aynı mı, zamanında mı?
     const HORIZON = "https://horizon-testnet.stellar.org";
     let agErisimi = null, agdaYeni = null;
+    // 404 = kayıt yok (null). Diğer hatalar (429 çok sık istek, 5xx) kayıt hakkında bilgi vermez;
+    // "değiştirilmiş" sayılmamalı, ağa ulaşılamadı sayılır.
+    const agGetir = async (yol) => {
+      const c = await fetch(HORIZON + yol, { signal: AbortSignal.timeout(15000) });
+      if (c.status === 404) return null;
+      if (!c.ok) throw new Error("horizon-" + c.status);
+      return c.json();
+    };
     if (cevrimici) {
-      for (const r of sonuclar) {
-        const kimlik = r.makbuz?.islem_kimligi || r.defter?.islemKimligi;
-        if (!kimlik || agErisimi === false) continue;
+      const hedefHesap = hesap || (hesaplar.size === 1 ? [...hesaplar][0] : null);
+      const kimligi = (r) => r.makbuz?.islem_kimligi || r.defter?.islemKimligi;
+      // Hesabın işlemleri en yeniden eskiye 200'lük sayfalarla okunur; her mühür için ayrı istek atılmaz.
+      const agKayitlari = new Map();
+      if (hedefHesap) {
+        const aranan = new Set(sonuclar.map(kimligi).filter(Boolean));
         try {
-          const c = await fetch(`${HORIZON}/transactions/${kimlik}`, { signal: AbortSignal.timeout(7000) });
-          agErisimi = true;
-          if (c.status === 404) { r.ag = { durum: "yok" }; continue; }
-          const j = await c.json();
+          for (let imlec = "", sayfa = 0; aranan.size && sayfa < 100; sayfa++) {
+            const j = await agGetir(`/accounts/${hedefHesap}/transactions?order=desc&limit=200${imlec}`);
+            agErisimi = true;
+            const kayitlar = j?._embedded?.records || [];
+            for (const x of kayitlar) { agKayitlari.set(x.id, x); aranan.delete(x.id); }
+            if (kayitlar.length < 200) break;
+            imlec = "&cursor=" + encodeURIComponent(kayitlar[kayitlar.length - 1].paging_token);
+          }
+        } catch { agErisimi = false; }
+      }
+      for (const r of sonuclar) {
+        const kimlik = kimligi(r);
+        if (!kimlik || (agErisimi === false && !agKayitlari.has(kimlik))) continue;
+        try {
+          const j = agKayitlari.get(kimlik) || await agGetir(`/transactions/${encodeURIComponent(kimlik)}`);
+          if (agErisimi === null) agErisimi = true;
+          if (!j) { r.ag = { durum: "yok" }; continue; }
           const memo = j.memo_type === "hash" ? hex(b64(j.memo)) : null;
           const hesapUyar = !hesap || j.source_account === hesap;
           r.ag = { durum: memo === r.iz && j.successful && hesapUyar ? "eslesti" : "farkli", defter_no: j.ledger, zaman: j.created_at, hesap: j.source_account };
@@ -184,19 +208,14 @@ const PW = (() => {
       }
       // Son saatler silinmiş mi? Çevrimdışı zincir bunu gösteremez (zincir geriye doğru bağlıdır).
       // Hesabın ağdaki en yeni mühürlerinden, seçilen en yeni kayıttan sonra gelip seçilmemiş olanları sayarız.
-      const hedefHesap = hesap || (hesaplar.size === 1 ? [...hesaplar][0] : null);
       const zamanlar = sonuclar.filter((r) => r.ag?.durum === "eslesti").map((r) => Date.parse(r.ag.zaman));
       if (agErisimi && hedefHesap && zamanlar.length) {
-        try {
-          const c = await fetch(`${HORIZON}/accounts/${hedefHesap}/transactions?order=desc&limit=200`, { signal: AbortSignal.timeout(7000) });
-          if (c.ok) {
-            const kayitlar = (await c.json())._embedded?.records || [];
-            const secilen = new Set(sonuclar.map((r) => r.iz));
-            const enYeni = Math.max(...zamanlar);
-            const yeniler = kayitlar.filter((x) => x.successful && x.memo_type === "hash" && Date.parse(x.created_at) > enYeni && !secilen.has(hex(b64(x.memo))));
-            agdaYeni = { sayi: yeniler.length, son: yeniler[0]?.created_at || null };
-          }
-        } catch {}
+        const secilen = new Set(sonuclar.map((r) => r.iz));
+        const enYeni = Math.max(...zamanlar);
+        // Yalnızca hesabın kendi attığı mühürler sayılır; başkasının bu hesaba gönderdiği işlemler değil.
+        const yeniler = [...agKayitlari.values()].filter((x) => x.successful && x.memo_type === "hash" && x.source_account === hedefHesap
+          && Date.parse(x.created_at) > enYeni && !secilen.has(hex(b64(x.memo))));
+        agdaYeni = { sayi: yeniler.length, son: yeniler[0]?.created_at || null };
       }
     }
 

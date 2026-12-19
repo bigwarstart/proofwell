@@ -3,7 +3,7 @@
 **Tamper-evident environmental records, sealed on Stellar.**
 Proofwell lets anyone check, independently, that temperature and humidity records were not altered after the fact and that no hours are missing.
 
-[Türkçe → BENIOKU.md](BENIOKU.md) · [Try the verifier](docs/index.html) · License: MIT
+[Türkçe → BENIOKU.md](BENIOKU.md) · [Try the verifier](https://bigwarstart.github.io/proofwell/) · License: MIT
 
 ---
 
@@ -40,7 +40,7 @@ Secret files (`anahtar.json`, `termolog.json`) are never read, even if selected.
 
 **Limitation:** offline, the verifier cannot tell whether the *latest* hours were deleted, because each seal only points backwards. The online check closes this gap by comparing with the account's newest seals on Stellar.
 
-**Try it now:** open `docs/index.html`, click **Örnek veriyle dene / Try with sample data**, then **Show altered version** to see a single changed reading caught. You can also select the [`ornek-veri`](ornek-veri) folder (synthetic data).
+**Try it now:** open [the live verifier](https://bigwarstart.github.io/proofwell/) (or `docs/index.html` offline), click **Örnek veriyle dene / Try with sample data**, then **Show altered version** to see a single changed reading caught. You can also select the [`ornek-veri`](ornek-veri) folder (synthetic data).
 
 ## Pilot status
 

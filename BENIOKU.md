@@ -3,7 +3,7 @@
 **Değiştirilemeyen ortam kayıtları, Stellar üzerinde mühürlü.**
 Proofwell, sıcaklık ve nem kayıtlarının sonradan değiştirilmediğini ve hiçbir saatin eksik olmadığını herkesin bağımsız olarak doğrulayabilmesini sağlar.
 
-[English → README.md](README.md) · [Doğrulama sayfası](docs/index.html) · Lisans: MIT
+[English → README.md](README.md) · [Doğrulama sayfası](https://bigwarstart.github.io/proofwell/) · Lisans: MIT
 
 ---
 
@@ -40,7 +40,7 @@ Gizli dosyalar (`anahtar.json`, `termolog.json`) seçilse bile okunmaz.
 
 **Sınır:** Çevrimdışıyken sayfa *en son* saatlerin silinip silinmediğini anlayamaz, çünkü her mühür yalnızca bir öncekini gösterir. Çevrimiçi kontrol, hesabın Stellar'daki en yeni mühürleriyle karşılaştırarak bu açığı kapatır.
 
-**Hemen deneyin:** `docs/index.html` dosyasını açın, **Örnek veriyle dene**'ye, ardından **Değiştirilmiş hali göster**'e basın. Tek bir ölçümün değiştirilmesinin nasıl yakalandığını görürsünüz. [`ornek-veri`](ornek-veri) klasörünü (sentetik veri) de seçebilirsiniz.
+**Hemen deneyin:** [Canlı doğrulama sayfasını](https://bigwarstart.github.io/proofwell/) (ya da çevrimdışı `docs/index.html` dosyasını) açın, **Örnek veriyle dene**'ye, ardından **Değiştirilmiş hali göster**'e basın. Tek bir ölçümün değiştirilmesinin nasıl yakalandığını görürsünüz. [`ornek-veri`](ornek-veri) klasörünü (sentetik veri) de seçebilirsiniz.
 
 ## Pilot durumu
 
