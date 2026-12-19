@@ -59,6 +59,7 @@ Gizli dosyalar (`anahtar.json`, `termolog.json`) seçilse bile okunmaz.
 | [`docs/`](docs) | Derlenmiş doğrulama sayfası (`index.html`); GitHub Pages ya da çevrimdışı kullanım için hazır |
 | [`ornek-veri/`](ornek-veri) | Doğrulamayı denemek için sentetik kayıtlar ve makbuzlar |
 | [`araclar/windows/`](araclar/windows) | Windows yardımcıları: saatlik salt okunur denetim kopyası, denetçi bilgisayarı için tek tık kurulum, sunucu güncelleme aracı |
+| [`prd/`](prd) | Ürün gereksinimleri belgesi v2.1, İngilizce ([PDF](prd/PRD-v2.1-EN.pdf)) |
 
 ## Kayıt programını çalıştırma
 

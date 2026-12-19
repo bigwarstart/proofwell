@@ -59,6 +59,7 @@ Running since **29 November 2026** in the server room of a private hospital in Ä
 | [`docs/`](docs) | Built verifier page (`index.html`), ready for GitHub Pages or offline use |
 | [`ornek-veri/`](ornek-veri) | Synthetic records and receipts for trying the verifier |
 | [`araclar/windows/`](araclar/windows) | Windows helpers: hourly read-only audit copy, one-click setup for an auditor's PC, safe in-place server update |
+| [`prd/`](prd) | Product requirements document v2.1 ([PDF](prd/PRD-v2.1-EN.pdf)) |
 
 ## Running the recorder
 
