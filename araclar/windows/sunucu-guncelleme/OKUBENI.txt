@@ -1,0 +1,16 @@
+PROOFWELL SUNUCU GUNCELLEMESI
+
+1. GitHub'dan ZIP'i indirin (Code > Download ZIP) ve sunucuda bos bir klasore
+   cikarin. Mevcut kayit klasorunun ustune CIKARMAYIN.
+2. araclar\windows\sunucu-guncelleme\GUNCELLE.bat > sag tik > "Yonetici olarak calistir".
+3. Sonunda "[TAMAM] Guncelleme bitti, denetim temiz." yazmali.
+4. Ciktidaki "Kurum hesabi" adresini kalite birimine iletin.
+5. Bir sonraki saat basindan 10 dakika sonra kayit klasorunde calistirin:
+     npm.cmd run kontrol -- --cevrimici
+   "Toplam muhur" artmis, "Zincir kopuk" 0 olmali.
+
+Klasorler farkliysa yonetici komut satirinda:
+     GUNCELLE.bat -Kayit "D:\klasor" -Denetim "D:\denetim"
+
+Kayitlara, anahtarlara ve makbuzlara dokunulmaz. Eski program dosyalari
+kayit klasorunun yanindaki "proofwell-yedek-..." klasorunde durur.

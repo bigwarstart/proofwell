@@ -68,6 +68,14 @@ Register-ScheduledTask -TaskName "Stellar Termolog Mühür" -Action $eylem -Trig
 
 Durdurmak için: `Unregister-ScheduledTask -TaskName "Stellar Termolog Mühür"`
 
+## Çalışan bir kurulumu güncelleme (Windows)
+
+1. GitHub'dan ZIP'i indirin (**Code → Download ZIP**) ve sunucuda boş bir klasöre çıkarın. Mevcut kayıt klasörünün üstüne çıkarmayın.
+2. `araclar\windows\sunucu-guncelleme\GUNCELLE.bat` dosyasına sağ tıklayıp **Yönetici olarak çalıştır** deyin.
+3. Sonunda `[TAMAM] Guncelleme bitti, denetim temiz.` yazmalı.
+
+Betik program dosyalarını yedekler, zamanlanmış görevi durdurup yeniden başlatır, doğrulama sayfasını yeniler ve tüm mühürleri denetler. Hata olursa eski sürümü geri yükler. Kayıtlara, makbuzlara ve anahtarlara dokunmaz.
+
 ## Kalite birimi / denetçi erişimi (Windows)
 
 Kayıt sunucusuna dokunmadan doğrulama yapılabilmesi için `araclar/windows/` klasöründeki iki yardımcı kullanılır:

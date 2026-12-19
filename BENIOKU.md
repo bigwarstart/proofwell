@@ -58,7 +58,7 @@ Gizli dosyalar (`anahtar.json`, `termolog.json`) seçilse bile okunmaz.
 | [`dogrulama/`](dogrulama) | Doğrulama sayfasının kaynağı, derleme betiği, testler ve örnek veri üreticisi |
 | [`docs/`](docs) | Derlenmiş doğrulama sayfası (`index.html`); GitHub Pages ya da çevrimdışı kullanım için hazır |
 | [`ornek-veri/`](ornek-veri) | Doğrulamayı denemek için sentetik kayıtlar ve makbuzlar |
-| [`araclar/windows/`](araclar/windows) | Windows yardımcıları: saatlik salt okunur denetim kopyası, denetçi bilgisayarı için tek tık kurulum |
+| [`araclar/windows/`](araclar/windows) | Windows yardımcıları: saatlik salt okunur denetim kopyası, denetçi bilgisayarı için tek tık kurulum, sunucu güncelleme aracı |
 
 ## Kayıt programını çalıştırma
 

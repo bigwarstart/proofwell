@@ -58,7 +58,7 @@ Running since **29 November 2026** in the server room of a private hospital in Ä
 | [`dogrulama/`](dogrulama) | Source of the verifier page, its build script, tests and the sample-data generator |
 | [`docs/`](docs) | Built verifier page (`index.html`), ready for GitHub Pages or offline use |
 | [`ornek-veri/`](ornek-veri) | Synthetic records and receipts for trying the verifier |
-| [`araclar/windows/`](araclar/windows) | Windows helpers: hourly read-only audit copy, one-click setup for an auditor's PC |
+| [`araclar/windows/`](araclar/windows) | Windows helpers: hourly read-only audit copy, one-click setup for an auditor's PC, safe in-place server update |
 
 ## Running the recorder
 
